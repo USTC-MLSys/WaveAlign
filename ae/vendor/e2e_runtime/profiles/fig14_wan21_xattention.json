@@ -1,0 +1,87 @@
+{
+  "combination": "fig14_wan21_xattention",
+  "model": "wan21",
+  "model_label": "Wan2.1-T2V-14B",
+  "family": "xattention",
+  "scope": "Section IV-E frozen cost-sensitive decision tree for Fig. 14 online evaluation (learned on independent calibration trajectories)",
+  "calibration_provenance": {
+    "calibration_prompt": "A locked-off wide shot of a quiet lakeside cabin at dawn. The cabin, trees, and mountains stay still; faint mist moves slowly over calm water. Natural realistic lighting.",
+    "calibration_seed": 2026101001,
+    "calibration_step": 12,
+    "calibration_layer": 18
+  },
+  "schema": "wavealign-cost-sensitive-tree-v2",
+  "features": [
+    "seqlen",
+    "density",
+    "Sw",
+    "Sg"
+  ],
+  "feature_config": {
+    "wave_rows": 132,
+    "seed": 20261011,
+    "aggregation": "equal_mean_over_head_waves",
+    "global_sampling": "uniform_without_replacement_within_each_wave"
+  },
+  "max_depth": 4,
+  "max_leaves": 8,
+  "actual_depth": 3,
+  "leaves": 4,
+  "lookahead": true,
+  "beam_width": 12,
+  "min_samples_leaf": 2,
+  "training_samples": 44,
+  "weighted_regret": 0.00011124379094318061,
+  "total_regret_ms": 3.7166402339935303,
+  "active_features": [
+    "Sw",
+    "density",
+    "seqlen"
+  ],
+  "tree": {
+    "feature": "seqlen",
+    "threshold": 147456.0,
+    "samples": 44,
+    "depth": 0,
+    "left": {
+      "action": "skip",
+      "samples": 24,
+      "depth": 1,
+      "regret_ms": 0.0,
+      "weighted_regret": 0.0
+    },
+    "right": {
+      "feature": "density",
+      "threshold": 0.08499986611065322,
+      "samples": 20,
+      "depth": 1,
+      "left": {
+        "action": "skip",
+        "samples": 9,
+        "depth": 2,
+        "regret_ms": 3.71664,
+        "weighted_regret": 0.00011124
+      },
+      "right": {
+        "feature": "Sw",
+        "threshold": 67.8767549398859,
+        "samples": 11,
+        "depth": 2,
+        "left": {
+          "action": "reorder",
+          "samples": 9,
+          "depth": 3,
+          "regret_ms": 0.0,
+          "weighted_regret": 0.0
+        },
+        "right": {
+          "action": "skip",
+          "samples": 2,
+          "depth": 3,
+          "regret_ms": 0.0,
+          "weighted_regret": 0.0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "combination": "wan21_xattention",
+  "model": "wan21",
+  "model_label": "Wan2.1-T2V-14B",
+  "family": "xattention",
+  "calibration_prompt": "A locked-off wide shot of a quiet lakeside cabin at dawn. The cabin, trees, and mountains stay still; faint mist moves slowly over calm water. Natural realistic lighting.",
+  "calibration_seed": 2026101001,
+  "calibration_lengths": [
+    39600,
+    100800,
+    147600,
+    219600,
+    291600
+  ],
+  "calibration_steps": 2,
+  "predicted_calibration_skips": 228,
+  "schema": "wavealign-cost-sensitive-tree-v2",
+  "features": [
+    "seqlen",
+    "density",
+    "Sw",
+    "Sg"
+  ],
+  "feature_config": {
+    "wave_rows": 132,
+    "seed": 20261011,
+    "aggregation": "equal_mean_over_head_waves",
+    "global_sampling": "uniform_without_replacement_within_each_wave"
+  },
+  "max_depth": 4,
+  "max_leaves": 8,
+  "actual_depth": 4,
+  "leaves": 8,
+  "lookahead": true,
+  "beam_width": 12,
+  "min_samples_leaf": 4,
+  "training_samples": 800,
+  "weighted_regret": 0.0009665692951038275,
+  "total_regret_ms": 167.71381004946306,
+  "active_features": [
+    "Sw",
+    "density",
+    "seqlen"
+  ],
+  "tree": {
+    "feature": "seqlen",
+    "threshold": 124200.0,
+    "samples": 800,
+    "depth": 0,
+    "left": {
+      "feature": "seqlen",
+      "threshold": 70200.0,
+      "samples": 320,
+      "depth": 1,
+      "left": {
+        "action": "skip",
+        "samples": 160,
+        "depth": 2,
+        "regret_ms": 0.0,
+        "weighted_regret": 0.0
+      },
+      "right": {
+        "feature": "density",
+        "threshold": 0.5381141052977403,
+        "samples": 160,
+        "depth": 2,
+        "left": {
+          "action": "skip",
+          "samples": 56,
+          "depth": 3,
+          "regret_ms": 14.120324,
+          "weighted_regret": 9.7e-05
+        },
+        "right": {
+          "action": "reorder",
+          "samples": 104,
+          "depth": 3,
+          "regret_ms": 114.566706,
+          "weighted_regret": 0.00078703
+        }
+      }
+    },
+    "right": {
+      "feature": "density",
+      "threshold": 0.44947930358245414,
+      "samples": 480,
+      "depth": 1,
+      "left": {
+        "feature": "density",
+        "threshold": 0.43250783717292185,
+        "samples": 41,
+        "depth": 2,
+        "left": {
+          "feature": "seqlen",
+          "threshold": 183600.0,
+          "samples": 17,
+          "depth": 3,
+          "left": {
+            "action": "skip",
+            "samples": 4,
+            "depth": 4,
+            "regret_ms": 0.035275,
+            "weighted_regret": 1.1e-07
+          },
+          "right": {
+            "action": "reorder",
+            "samples": 13,
+            "depth": 4,
+            "regret_ms": 0.0,
+            "weighted_regret": 0.0
+          }
+        },
+        "right": {
+          "feature": "Sw",
+          "threshold": 60.904549920782316,
+          "samples": 24,
+          "depth": 3,
+          "left": {
+            "action": "reorder",
+            "samples": 16,
+            "depth": 4,
+            "regret_ms": 0.0,
+            "weighted_regret": 0.0
+          },
+          "right": {
+            "action": "skip",
+            "samples": 8,
+            "depth": 4,
+            "regret_ms": 25.396978,
+            "weighted_regret": 3.851e-05
+          }
+        }
+      },
+      "right": {
+        "action": "reorder",
+        "samples": 439,
+        "depth": 2,
+        "regret_ms": 13.594527,
+        "weighted_regret": 4.391e-05
+      }
+    }
+  }
+}

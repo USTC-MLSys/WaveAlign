@@ -1,0 +1,221 @@
+% Standalone appendix based on the cTuning Artifact Evaluation template (V20240722).
+% Template: https://github.com/ctuning/artifact-evaluation/blob/master/docs/template/ae.tex
+% Template by Grigori Fursin and contributors (cTuning.org), CC BY 4.0.
+% The companion sigplanconf.cls is the unmodified class from that directory.
+\documentclass{sigplanconf}
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{microtype}
+\usepackage{fancyvrb}
+\usepackage{upquote}
+\setlength{\paperwidth}{8.5in}
+\setlength{\paperheight}{11in}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={WaveAlign: Artifact Appendix},pdfsubject={HPCA 2027 Artifact Evaluation}}
+
+% Keep shell examples, straight quotes and indentation intact when copying from the PDF.
+\DefineVerbatimEnvironment{AEcommand}{Verbatim}{
+  fontsize=\small,
+  samepage=true,
+  listparameters={\setlength{\topsep}{3pt}\setlength{\partopsep}{0pt}}
+}
+\newcommand{\AEpath}[1]{\texttt{\detokenize{#1}}}
+% Each experiment stays with its references, entry points and expected result.
+\newenvironment{AEresult}[2]{%
+  \par\addvspace{8pt}\noindent\begin{minipage}[t]{\linewidth}%
+  \noindent\textbf{#1}\hfill\mbox{\small #2}\par\nobreak\vspace{1pt}%
+}{\end{minipage}\par}
+\newcommand{\AErepoFile}[1]{\href{https://github.com/USTC-MLSys/WaveAlign/blob/hpca2027-ae/#1}{\AEpath{#1}}}
+\newcommand{\AEfileline}[1]{\par{\small\noindent\AErepoFile{#1}\par}\nobreak}
+
+\begin{document}
+\raggedbottom
+\appendix
+\section{Artifact Appendix}
+
+\subsection{Abstract}
+This artifact provides the implementation and evaluation infrastructure
+of WaveAlign, including the two-stage GPU query-row reordering kernels,
+Adaptive Skip runtime guard, sparse-attention reordering baselines,
+workload capture tools, Nsight Compute (\texttt{ncu}) profiling harnesses,
+and end-to-end video generation scripts.
+The \AEpath{ae/} package reproduces all primary NVIDIA H100 results in
+Tables~I--III and Figs.~2, 3, 5, 9, 11, 12, 13, and~14 on a single
+80\,GB H100 GPU.
+
+\subsection{Artifact check-list (meta-information)}
+{\small
+\begin{itemize}
+  \item \textbf{Algorithm:} WaveAlign two-stage cache-aware query-row reordering, eight reordering baselines, and cost-sensitive decision-tree Adaptive Skip.
+  \item \textbf{Program:} Python 3.12, PyTorch 2.11, Triton 3.6, FlashAttention-4, and vLLM-Omni 0.20.0.
+  \item \textbf{Compilation:} CUDA 13.0, CUTLASS 4.6.2, CuTe-DSL, and Triton JIT.
+  \item \textbf{Model:} Wan2.1-T2V-14B and LTX-2.3-22B.
+  \item \textbf{Data set:} Penguin Video Benchmark prompts and live DiT Q/K/V trajectory captures.
+  \item \textbf{Run-time environment:} Ubuntu 24.04, NVIDIA driver 580+, CUDA 13.0, and Nsight Compute 2025.3+.
+  \item \textbf{Hardware:} One NVIDIA H100 SXM 80\,GB GPU and at least 128\,GB of host RAM.
+  \item \textbf{Metrics:} Kernel and E2E latency, L2 hit ratio, HBM read traffic and SOL\%, PSNR, SSIM, LPIPS, and VBench.
+  \item \textbf{Output:} Validated CSV/JSON summaries and paper-style PDF figures.
+  \item \textbf{Disk space:} Approximately 500\,GB for checkpoints, environments, and Q/K/V captures.
+  \item \textbf{Preparation time:} 45--60 minutes, excluding model downloads.
+  \item \textbf{Experiment time:} About 15 hours for the default workflow and 72 hours for the full 40-step E2E sweep.
+  \item \textbf{Publicly available?} Yes (\href{https://github.com/USTC-MLSys/WaveAlign/tree/hpca2027-ae}{\texttt{hpca2027-ae} branch on GitHub}).
+  \item \textbf{Code and data licenses:} Apache-2.0. Upstream licenses apply to the public models and prompts.
+  % Replace this entry with the permanent artifact DOI when available.
+  \item \textbf{Archived (DOI):} Zenodo DOI pending.
+\end{itemize}
+}
+
+\newpage % Standalone layout: access and requirements in the second column.
+\subsection{Description}
+\subsubsection{How to access}
+Clone the \texttt{hpca2027-ae} branch with the commands below, or unpack the artifact archive.
+\begin{AEcommand}
+git clone -b hpca2027-ae \
+  https://github.com/USTC-MLSys/WaveAlign.git
+cd WaveAlign
+\end{AEcommand}
+Scripts and configurations are under \AEpath{ae/}.
+
+\subsubsection{Hardware dependencies}
+All primary experiments run on one NVIDIA H100 80\,GB GPU with
+FlashAttention-4. To access hardware performance counters with \texttt{ncu},
+run with root privileges or set the NVIDIA driver parameter below.
+\begin{AEcommand}
+NVreg_RestrictProfilingToAdminUsers=0
+\end{AEcommand}
+
+\subsubsection{Software dependencies}
+Use Ubuntu 24.04, CUDA Toolkit 13.0, and Nsight Compute 2025.3 or
+later. Install the system packages used by Triton JIT and the setup scripts.
+\begin{AEcommand}
+sudo apt-get update && sudo apt-get install -y \
+  python3.12-venv python3.12-dev \
+  build-essential git patch libzstd1
+\end{AEcommand}
+
+\subsubsection{Data sets}
+The workflow captures Q/K/V trajectories during live DiT runs. The bundled
+Penguin Video Benchmark prompts used to evaluate video quality are in
+the following file.
+\AEfileline{ae/vendor/table3_eval/penguin_prompts.json}
+
+\subsubsection{Models}
+Both Diffusers checkpoints are publicly available on Hugging Face.
+Section~\ref{ae:install} gives the download commands.
+\begin{itemize}
+  \item \href{https://huggingface.co/Wan-AI/Wan2.1-T2V-14B-Diffusers}{\texttt{Wan-AI/Wan2.1-T2V-14B-Diffusers}}
+  \item \href{https://huggingface.co/diffusers/LTX-2.3-Diffusers}{\texttt{diffusers/LTX-2.3-Diffusers}}
+\end{itemize}
+
+\clearpage % Standalone layout: keep setup, workflow and evaluation on one page.
+\subsection{Installation}\label{ae:install}
+Run the following commands from the repository root.
+
+\subsubsection{Install isolated Python environments}
+Build \texttt{fa4-env} for kernel profiling and \texttt{wan-env} for end-to-end generation.
+\begin{AEcommand}
+bash ae/fa4/install.sh "$PWD/ae/outputs/fa4-env"
+bash ae/wan_env/install.sh \
+  "$PWD/ae/outputs/wan-env"
+\end{AEcommand}
+Export the interpreter, CUDA, and model paths.
+\begin{AEcommand}
+export GPU_PY="$PWD/ae/outputs/fa4-env/bin/python"
+export WAN_PY="$PWD/ae/outputs/wan-env/bin/python"
+export WAN_MODEL="$PWD/models/Wan2.1-D"
+export LTX_MODEL="$PWD/models/LTX-2.3-D"
+export PATH="/usr/local/cuda/bin:$PATH"
+\end{AEcommand}
+
+\subsubsection{Download model checkpoints}
+If the checkpoints are not present locally, download both models.
+\begin{AEcommand}
+"$WAN_PY" - <<'PY'
+from huggingface_hub import snapshot_download
+snapshot_download(
+    "Wan-AI/Wan2.1-T2V-14B-Diffusers",
+    local_dir="models/Wan2.1-D")
+snapshot_download(
+    "diffusers/LTX-2.3-Diffusers",
+    local_dir="models/LTX-2.3-D")
+PY
+\end{AEcommand}
+
+\subsubsection{Materialize instrumented runtime trees}
+Prepare the bundled runtime sources for live capture and generation.
+\begin{AEcommand}
+"$GPU_PY" ae/runtime_sources.py --kind all
+\end{AEcommand}
+
+\subsection{Experiment workflow}
+Start the H100 workflow from the repository root.
+\begin{AEcommand}
+bash ae/run_all_ae_live.sh
+\end{AEcommand}
+By default, the runner executes representative end-to-end subsets.
+See Section~\ref{ae:custom} for the full 40-step sweep and per-figure runs.
+
+\subsection{Evaluation and expected results}
+The workflow writes CSV, JSON, and PDF results to \AEpath{OUT}.
+The default directory is \AEpath{ae/outputs/h100_results/}.
+
+\begin{AEresult}{F401 profiling suite}{Tables~I--II and Figs.~3, 12, 13}
+\AEfileline{ae/run_f401_suite.py}
+Run the suite for four sparse-attention methods, eight row-reordering
+methods, and six ablation variants. The outputs report NCU metrics, roofline
+characteristics, reordering overhead, and the two-stage ablation.
+WaveAlign is expected to raise the L2 hit ratio, reduce HBM reads, and
+yield the best net speedup after accounting for reordering overhead.
+\end{AEresult}
+
+\newpage % Break between complete experiments.
+\begin{AEresult}{Multi-length kernel evaluation}{Fig.~11}
+\AEfileline{ae/prepare_fig11.py}
+Run the preparation script, then the replay and rendering commands in
+\AErepoFile{ae/README.md}. Expect 80 kernel-breakdown measurements across
+five sequence lengths (148K--436K tokens), four sparse-attention
+methods, and four execution configurations.
+\end{AEresult}
+
+\begin{AEresult}{Workload characterization}{Figs.~2 and~5}
+\AEfileline{ae/reproduce_fig2_live.py}
+\AEfileline{ae/reproduce_fig5_live.py}
+The scripts reproduce the upper-bound performance gap and real-mask
+wave working-set statistics for Wan2.1 and LTX-2.3.
+\end{AEresult}
+
+\begin{AEresult}{Adaptive Skip}{Fig.~14}
+\AEfileline{ae/reproduce_fig14_live.py}
+Evaluate sequence length, retained density, and wave-level K/V reuse
+similarity. Expect the guard to skip unprofitable reorderings and retain
+beneficial ones with low decision overhead.
+\end{AEresult}
+
+\begin{AEresult}{End-to-end performance and quality}{Fig.~9 and Table~III}
+\AEfileline{ae/reproduce_fig9_e2e.py}
+\AEfileline{ae/reproduce_table3_e2e.py}
+The subset mode provides representative end-to-end latency and video-quality
+checks for Wan2.1 and LTX-2.3. Full modes are available for the complete
+40-step latency sweep and video-quality benchmark.
+\end{AEresult}
+
+\subsection{Experiment customization}\label{ae:custom}
+The default \AEpath{AE_E2E_MODE=subset} run takes about 15 hours.
+To run the full 40-step grid (about 72 hours), use
+\begin{AEcommand}
+AE_E2E_MODE=full bash ae/run_all_ae_live.sh
+\end{AEcommand}
+To run just one figure or table, use the corresponding commands in \AErepoFile{ae/README.md}.
+
+\subsection{Notes}
+For limited root disk space, point \AEpath{WAN_MODEL}, \AEpath{LTX_MODEL},
+or \AEpath{OUT} to a large mounted volume. Measured latency may vary
+with GPU clocks, driver versions, and host I/O.
+
+\subsection{Methodology}
+Submission, review, and badging follow these guidelines.
+\begin{itemize}
+  \item \href{https://www.ieee.org/publications/research-reproducibility}{IEEE research reproducibility guidelines}
+  \item \href{https://cTuning.org/ae}{cTuning Artifact Evaluation guidelines}
+\end{itemize}
+\end{document}

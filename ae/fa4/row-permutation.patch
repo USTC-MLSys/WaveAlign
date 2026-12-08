@@ -1,0 +1,62 @@
+--- a/flash_fwd_sm90.py
++++ b/flash_fwd_sm90.py
+@@ -218,6 +218,13 @@
+             self.num_wg_mma
+         ]
+         self.use_block_sparsity = cutlass.const_expr(blocksparse_tensors is not None)
++        # This isolated experiment reserves aux_tensors[0] for a row permutation.
++        # The shared installed FA4 package is never modified.
++        if const_expr(aux_data.tensors is not None):
++            assert len(aux_data.tensors) == 1
++            assert self.use_block_sparsity and not self.varlen_q
++            assert not self.is_causal and not self.is_local and not self.pack_gqa
++            assert self.score_mod is None and self.mask_mod is None
+ 
+         self.use_scheduler_barrier = (
+             (self.num_wg_mma >= 2 and self.tile_hdim <= 128)
+@@ -347,6 +354,7 @@
+             lpt=self.is_causal or self.is_local,
+             cu_total_m_blocks_ptr=mCuTotalMBlocks,
+             cu_total_splits_m_blocks_ptr=mCuTotalSplitsMBlocks,
++            row_permutation=aux_data.tensors[0] if const_expr(aux_data.tensors is not None) else None,
+         )
+         tile_sched_params = TileScheduler.to_underlying_arguments(tile_sched_args)
+         grid_dim = TileScheduler.get_grid_shape(tile_sched_params)
+--- a/tile_scheduler.py
++++ b/tile_scheduler.py
+@@ -217,6 +217,7 @@
+     blocks_to_batch_idx_ptr: Optional[cute.Tensor] = None
+     tile_count_semaphore: Optional[cute.Pointer] = None
+     persistent_cta_multiplier: cutlass.Constexpr[int] = 1
++    row_permutation: Optional[cute.Tensor] = None
+ 
+ 
+ class SingleTileScheduler:
+@@ -231,6 +232,7 @@
+         cluster_shape_mn: cutlass.Constexpr[Tuple[int, int]] = (1, 1)
+         use_cluster_idx: cutlass.Constexpr[bool] = False
+         num_splits_dynamic_ptr: Optional[cute.Tensor] = None
++        row_permutation: Optional[cute.Tensor] = None
+ 
+         @staticmethod
+         def create(
+@@ -246,6 +248,7 @@
+                 args.cluster_shape_mn,
+                 args.use_cluster_idx,
+                 args.num_splits_dynamic_ptr,
++                args.row_permutation,
+             )
+ 
+     def __init__(self, params: Params, blk_coord: cute.Coord, *, loc=None, ip=None):
+@@ -306,6 +309,11 @@
+             head_idx, split_idx = divmod(head_idx, self.params.num_splits_divmod)
+         else:
+             split_idx = Int32(0)
++        # Experimental static SM90 sparse schedule: launch slot -> original row.
++        # Q, sparse metadata and O all retain the original row addresses.
++        if const_expr(self.params.row_permutation is not None):
++            if is_valid:
++                block_idx = Int32(self.params.row_permutation[head_idx, block_idx])
+         # Pack dynamic per-batch num_splits into high 16 bits of split_idx
+         if const_expr(self.params.is_split_kv and self.params.num_splits_dynamic_ptr is not None):
+             if is_valid:

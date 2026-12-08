@@ -1,0 +1,26 @@
+{
+  "frames": 401,
+  "height": 720,
+  "width": 1280,
+  "logical_length": 363600,
+  "heads": 40,
+  "head_dim": 128,
+  "layers": 40,
+  "denoise_steps": 40,
+  "guidance_scale": 4.0,
+  "guidance_scale_high": 4.0,
+  "seed": 42,
+  "flow_shift": 12.0,
+  "prompt": "Two anthropomorphic cats in comfy boxing gear and bright gloves fight intensely on a spotlighted stage.",
+  "trajectory": "Actual official XAttention threshold0.7 stride8 FA4 sparse self-attention, no row reorder; both CFG branches execute sparse.",
+  "sparse": {
+    "threshold": 0.7,
+    "stride": 8,
+    "chunk_size": 4096,
+    "block": 128,
+    "force_diagonal": true,
+    "causal": false,
+    "reorder": false
+  },
+  "capture_position": "after QK norm/RoPE; before attention padding; actual sparse mask is saved from the generating call"
+}

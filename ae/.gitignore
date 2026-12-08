@@ -1,0 +1,15 @@
+table2_anchor/*.bf16zs
+outputs/
+__pycache__/
+**/__pycache__/
+*.pyc
+
+!evidence/fig11-f401-capture-settings.json
+!run_all_ae_live.sh
+!wan_env/*
+!vendor/*.json
+!vendor/e2e_runtime/*.py
+!vendor/e2e_runtime/profiles/*.json
+!vendor/table3_eval/*
+!vendor/runtime_sources/
+!vendor/runtime_sources/**
